@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Product Management App</title>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+      justify-content: center;
+    }
+
+    .form input {
+      width: 300px;
+      padding: 10px;
+      font-size: 16px;
+    }
+
+    .form button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background-color: #f8f9fa;
+    }
+
+    .btn-edit {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      margin-right: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-delete {
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Product Management App</h1>
+
+  <div class="form">
+    <input type="text" id="productName" placeholder="Enter product name">
+    <button onclick="addProduct()">Add Product</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Product Name</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+  </table>
+</div>
+
+<script>
+  const { createClient } = supabase;
+
+  const supabaseUrl = "https://lameiijokonfdehlpqqu.supabase.co";
+  const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhbWVpaWpva29uZmRlaGxwcXF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNjI0NzAsImV4cCI6MjA4MTYzODQ3MH0.uOrhKc59cE6ZbZbwwzUIqFOEW-GdExr6jTRtEzoMt6E";
+  const db = createClient(supabaseUrl, supabaseKey);
+
+  async function loadProducts() {
+    const { data, error } = await db
+      .from("Product")
+      .select("*")
+      .order("id");
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    const table = document.getElementById("productTable");
+    table.innerHTML = "";
+
+    data.forEach(p => {
+      table.innerHTML += `
+        <tr>
+          <td>${p.name}</td>
+          <td>
+            <button class="btn-edit" onclick="editProduct(${p.id}, '${p.name}')">Edit</button>
+            <button class="btn-delete" onclick="deleteProduct(${p.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  async function addProduct() {
+    const name = document.getElementById("productName").value.trim();
+    if (!name) {
+      alert("Please enter a product name");
+      return;
+    }
+
+    const { error } = await db
+      .from("Product")
+      .insert({ name });
+
+    if (error) {
+      alert(error.message);
+    } else {
+      document.getElementById("productName").value = "";
+      loadProducts();
+    }
+  }
+
+  async function editProduct(id, oldName) {
+    const newName = prompt("Update product name:", oldName);
+    if (!newName) return;
+
+    const { error } = await db
+      .from("Product")
+      .update({ name: newName })
+      .eq("id", id);
+
+    if (error) alert(error.message);
+    else loadProducts();
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm("Are you sure?")) return;
+
+    const { error } = await db
+      .from("Product")
+      .delete()
+      .eq("id", id);
+
+    if (error) alert(error.message);
+    else loadProducts();
+  }
+
+  window.onload = loadProducts;
+</script>
+
+</body>
+</html>
